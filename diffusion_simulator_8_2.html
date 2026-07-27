@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Diffusion Simulator | Stella Gracia Chemistry</title>
+<style>
+  :root{
+    --navy:#16324A;
+    --teal:#2E8F8A;
+    --gold:#D9A441;
+    --blue:#3E7CB1;
+    --bg:#F4F6F7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:Calibri,'Segoe UI',Arial,sans-serif;
+    background:var(--bg);
+    margin:0;
+    color:#1c2b36;
+  }
+  .app{max-width:1000px;margin:0 auto;padding:20px 20px 50px;}
+  header.hero{
+    background:var(--navy);
+    color:#fff;
+    padding:22px 28px;
+    border-radius:10px 10px 0 0;
+  }
+  header.hero h1{margin:0;font-size:1.7em;}
+  header.hero p{margin:6px 0 0;color:#cfe0e5;font-size:.95em;}
+  .tabs{display:flex;background:#0f2536;border-radius:0 0 10px 10px;overflow:hidden;margin-bottom:22px;}
+  .tab-btn{
+    flex:1;padding:14px;background:transparent;border:none;
+    color:#9fb4c2;font-family:inherit;font-size:1em;cursor:pointer;
+    font-weight:bold;letter-spacing:.3px;transition:.15s;
+  }
+  .tab-btn.active{background:var(--teal);color:#fff;}
+  .tab-btn:hover:not(.active){background:#173247;color:#fff;}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+
+  .panel{
+    background:#fff;border-left:6px solid var(--teal);border-radius:6px;
+    padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .panel.gold{border-left-color:var(--gold);}
+  .panel.navy{border-left-color:var(--navy);}
+  .panel h3{margin:0 0 10px;color:var(--navy);font-size:1.05em;}
+  .panel p{margin:0;line-height:1.5;font-size:.92em;}
+
+  .field{margin-bottom:10px;}
+  .field label{display:block;font-size:.85em;color:#3d5266;margin-bottom:3px;font-weight:bold;}
+  .field input[type=text],.field input[type=number],.field select{
+    width:100%;padding:6px 8px;border:1px solid #c7d2d8;border-radius:4px;
+    font-family:inherit;font-size:.95em;background:#fff;
+  }
+  .field input[type=range]{width:100%;}
+
+  .readout{font-size:.85em;background:#eef5f4;border-radius:4px;padding:8px 10px;color:#2b4a45;font-weight:bold;}
+
+  .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:700px){.controls-grid{grid-template-columns:1fr;}}
+
+  .btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+  button.action{
+    background:var(--teal);color:#fff;border:none;padding:10px 22px;
+    border-radius:6px;font-weight:bold;cursor:pointer;font-family:inherit;font-size:.95em;
+  }
+  button.action.secondary{background:#889aa6;}
+  button.action:hover{opacity:.88;}
+  button.action:disabled{background:#c7d2d8;cursor:not-allowed;opacity:.7;}
+  input[type=range]:disabled{opacity:.4;}
+  select.speed{padding:8px;border-radius:6px;border:1px solid #c7d2d8;font-family:inherit;background:#fff;}
+
+  .track-wrap{
+    background:#fff;border-radius:8px;padding:14px;
+    box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px;
+  }
+  canvas{width:100%;height:auto;display:block;background:#eef3f5;border-radius:6px;}
+
+  .results{background:#fff;border-left:6px solid var(--navy);border-radius:6px;padding:16px 18px;margin-bottom:16px;}
+  .results h3{margin:0 0 10px;color:var(--navy);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #e3e9ec;font-size:.9em;}
+  th{color:var(--navy);}
+  tr.winner-row{background:#fff8e6;font-weight:bold;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.72em;font-weight:bold;color:#fff;margin-left:6px;}
+  .badge.teal{background:var(--teal);}
+  .badge.gold{background:var(--gold);color:#3a2b06;}
+  .note{font-size:.8em;color:#5c6e78;margin-top:8px;}
+
+  .info{font-size:.85em;color:#39505c;background:#eef5f4;border-radius:6px;padding:10px 12px;margin-top:4px;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8em;color:#39505c;margin-top:8px;}
+  .legend span.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+  .disclaimer{
+    background:#fff4e0;border:2px solid var(--gold);border-radius:8px;
+    padding:12px 16px;margin-bottom:18px;font-size:.92em;line-height:1.5;
+    color:#5c4413;font-weight:bold;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hero">
+    <h1>Diffusion Simulator</h1>
+    <p>Graham's Law in action</p>
+  </header>
+
+  <div class="disclaimer">
+    &#9888; This is a <strong>pseudo-random representation</strong> of diffusion, built to illustrate Graham's Law &mdash; it is <strong>not a physically accurate simulation</strong>. Particle counts, sizes, speeds and timings have all been adjusted to make the underlying pattern (mass and size slow diffusion down, temperature speeds it up) visible on screen in a reasonable amount of time.
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tab1">Tab 1 &middot; Diffusion Race</button>
+    <button class="tab-btn" data-tab="tab2">Tab 2 &middot; Diffusion Equilibrium</button>
+    <button class="tab-btn" data-tab="tab3">Tab 3 &middot; Ammonia &amp; Hydrogen Chloride</button>
+  </div>
+
+  <!-- ============ TAB 1 ============ -->
+  <div class="tab-content active" id="tab1">
+
+    <div class="controls-grid">
+      <div class="panel" id="panelA">
+        <h3>Molecule A</h3>
+        <div class="field"><label>Compound</label><select id="compoundA"></select></div>
+        <div class="readout" id="readoutA"></div>
+      </div>
+      <div class="panel gold" id="panelB">
+        <h3>Molecule B</h3>
+        <div class="field"><label>Compound</label><select id="compoundB"></select></div>
+        <div class="readout" id="readoutB"></div>
+      </div>
+    </div>
+
+    <div class="panel navy">
+      <h3>Temperature</h3>
+      <div class="field">
+        <div class="readout" id="tempStatement" style="font-size:1em;"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action" id="startBtn1">Start Race</button>
+      <button class="action secondary" id="resetBtn1">Reset</button>
+    </div>
+
+    <div class="track-wrap"><canvas id="canvas1" width="860" height="260"></canvas></div>
+
+    <div class="info" id="status1" style="display:none;"></div>
+
+    <div class="results" id="results1" style="display:none;"></div>
+
+    <div class="info">
+      The tube's total kinetic energy budget is split three ways at the start &mdash; nitrogen, Molecule A, and Molecule B each get an equal one-third share, as if they were three equal partners in the system's energy. Each gas then divides its own third among however many particles represent it, so nitrogen (which has more particles on screen) gets a smaller share <em>per particle</em> and moves more sluggishly overall, while A and B share their thirds among fewer particles each. This is an exploratory model of "equal temperature" &mdash; not the standard equipartition assumption &mdash; built to see what happens when nitrogen is treated as an equal partner in the total energy rather than getting the same per-particle share as everyone else. Both tubes start completely filled with <span style="color:#3E7CB1;font-weight:bold;">blue nitrogen molecules</span> (N&#8322;), just like a real gas jar. When a racing molecule collides with a nitrogen molecule, they undergo a genuine elastic collision &mdash; momentum and kinetic energy are actually exchanged between them, not just a random bounce. Molecule A and B have to shove their way past all those N&#8322; molecules to get down the tube &mdash; the bigger the molecule, the more often it collides, which is what makes <strong>size</strong> matter, on top of the speed difference from <strong>mass</strong>. Both lanes keep running independently until 5 particles of that molecule have crossed the finish line &mdash; <strong>5 particles simply represents the condition that enough molecules have arrived to be detected.</strong> Once both lanes have reached 5, the time each substance took is shown directly under the finish line.
+      <div class="legend">
+        <span><span class="dot" style="background:#3E7CB1;"></span>Nitrogen (background gas)</span>
+        <span><span class="dot" style="background:#2E8F8A;"></span>Molecule A</span>
+        <span><span class="dot" style="background:#D9A441;"></span>Molecule B</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 2 ============ -->
+  <div class="tab-content" id="tab2">
+
+    <div class="controls-grid">
+      <div class="panel" id="panelA2">
+        <h3>Molecule A</h3>
+        <div class="field"><label>Compound</label><select id="compoundA2"></select></div>
+        <div class="readout" id="readoutA2"></div>
+      </div>
+      <div class="panel gold" id="panelB2">
+        <h3>Molecule B</h3>
+        <div class="field"><label>Compound</label><select id="compoundB2"></select></div>
+        <div class="readout" id="readoutB2"></div>
+      </div>
+    </div>
+
+    <div class="panel navy">
+      <h3>Temperature</h3>
+      <div class="field">
+        <div class="readout" id="tempStatement2" style="font-size:1em;"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action" id="startBtn2">Start</button>
+      <button class="action secondary" id="resetBtn2">Reset</button>
+    </div>
+
+    <div class="track-wrap"><canvas id="canvas2" width="860" height="480"></canvas></div>
+
+    <div class="info" id="status2" style="display:none;"></div>
+
+    <div class="results" id="results2" style="display:none;"></div>
+
+    <div class="info">
+      This tab runs the same physics as Tab 1 &mdash; nitrogen, Molecule A and Molecule B share the tube's total kinetic energy three ways, and racing molecules undergo genuine elastic collisions with nitrogen &mdash; but for much longer, and with 100 particles of each gas. Instead of racing to a finish line, each tube's molecules are left to spread out until their distribution settles down: the mean position of each gas is tracked and plotted live as a smoothed curve above its tube. As soon as a gas's mean position has stayed within 10% of the tube's midpoint (40%&ndash;60%) continuously for 10 seconds, that tube's molecules &mdash; and its nitrogen &mdash; stop moving completely, making the moment of equilibrium visually obvious. The other tube keeps going independently until it meets the same condition.
+      <div class="legend">
+        <span><span class="dot" style="background:#3E7CB1;"></span>Nitrogen (background gas)</span>
+        <span><span class="dot" style="background:#2E8F8A;"></span>Molecule A</span>
+        <span><span class="dot" style="background:#D9A441;"></span>Molecule B</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 3 ============ -->
+  <div class="tab-content" id="tab3">
+
+    <div class="panel">
+      <h3>The Classic Experiment</h3>
+      <p>Molecules of ammonia gas and hydrogen chloride gas are released at opposite ends of a long tube and wander randomly. Every molecule &mdash; NH&#8323; and HCl alike &mdash; starts with the same <strong>average kinetic energy</strong>, which is what "equal temperature" actually means: because HCl is heavier, its molecules move slower on average even though the energy is shared equally. Molecules start out packed into just the first 3% of the tube at each end (and can overlap there); once a molecule spreads past that 3% mark it behaves as a free gas molecule, bouncing around the tube &mdash; unless it meets a molecule of the other gas, in which case they react instantly and stick as a solid white speck of ammonium chloride:</p>
+      <p style="margin-top:8px;text-align:center;font-size:1.1em;color:#16324A;"><b>NH&#8323;(g) + HCl(g) &rarr; NH&#8324;Cl(s)</b></p>
+      <p class="note">This simulation runs at a fixed high temperature, which gives the clearest, fastest demonstration of the effect.</p>
+    </div>
+
+    <div class="panel navy">
+      <h3>Concentration</h3>
+      <div class="field">
+        <label>Starting number of molecules per gas</label>
+        <select id="concSel3">
+          <option value="25">Low (25 each)</option>
+          <option value="50" selected>Medium (50 each)</option>
+          <option value="100">High (100 each)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action" id="startBtn3">Start Experiment</button>
+      <button class="action secondary" id="resetBtn3">Reset</button>
+    </div>
+
+    <div class="track-wrap"><canvas id="canvas3" width="860" height="330"></canvas></div>
+
+    <div class="results" id="results3" style="display:none;"></div>
+
+    <div class="info" id="calcBox3">
+      Molar masses: NH&#8323; = 17.03 g/mol, HCl = 36.46 g/mol.<br>
+      Graham's Law: rate(NH&#8323;) / rate(HCl) = &radic;(M(HCl) / M(NH&#8323;)) = &radic;(36.46 / 17.03) &asymp; <b>1.46</b>.<br>
+      Because ammonia is lighter, it diffuses about 1.46&times; faster than hydrogen chloride &mdash; so the specks of white ammonium chloride should cluster closer to the <b>HCl</b> end of the tube. From the moment the first NH&#8323; and HCl molecules meet, a frequency distribution of where the specks are forming is drawn above the tube, updating live and showing the peak (most common) position.
+    </div>
+    <div class="note">In real classrooms this experiment is always carried out in a fume cupboard, since both gases are corrosive/toxic.</div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- shared helpers ---------- */
+function tempFactor(tC){ return Math.sqrt((tC + 273) / 298); }
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function particleRadius(size){ return {tiny:3, small:4.5, medium:6, large:8}[size]; }
+
+var COMPOUNDS = [
+  {name:'Methane (CH₄)', mass:16.04, size:'small', mp:-182.5, bp:-161.5},
+  {name:'Ammonia (NH₃)', mass:17.03, size:'small', mp:-77.7, bp:-33.3},
+  {name:'Water Vapour (H₂O)', mass:18.02, size:'small', mp:0, bp:100},
+  {name:'Neon (Ne)', mass:20.18, size:'small', mp:-248.6, bp:-246.1},
+  {name:'Oxygen (O₂)', mass:32.00, size:'small', mp:-218.3, bp:-183.0},
+  {name:'Hydrogen Chloride (HCl)', mass:36.46, size:'small', mp:-114.2, bp:-85.1},
+  {name:'Carbon Dioxide (CO₂)', mass:44.01, size:'medium', mp:-78.5, bp:-78.5},
+  {name:'Sulfur Dioxide (SO₂)', mass:64.07, size:'medium', mp:-72.7, bp:-10.0},
+  {name:'Chlorine (Cl₂)', mass:70.90, size:'medium', mp:-101.5, bp:-34.0},
+  {name:'Bromine Vapour (Br₂)', mass:159.80, size:'large', mp:-7.2, bp:58.8},
+  {name:'Iodine Vapour (I₂)', mass:253.80, size:'large', mp:113.7, bp:184.3},
+  {name:'Limonene (citrus)', mass:136.23, size:'large', mp:-74, bp:176, group:'fragrant'},
+  {name:'Benzyl Acetate (jasmine)', mass:150.17, size:'large', mp:-51.5, bp:215, group:'fragrant'},
+  {name:'Vanillin (vanilla)', mass:152.15, size:'large', mp:81, bp:285, group:'fragrant'},
+  {name:'Hydrogen Sulfide (rotten egg)', mass:34.08, size:'small', mp:-85.5, bp:-60.3, group:'stinky'},
+  {name:'Putrescine (decay)', mass:88.15, size:'medium', mp:27, bp:159, group:'stinky'},
+  {name:'Cadaverine (decay)', mass:102.18, size:'medium', mp:9, bp:179, group:'stinky'}
+];
+
+function populateCompoundSelect(sel){
+  var mainGroup = document.createElement('optgroup'); mainGroup.label = 'Common Gases';
+  var fragrantGroup = document.createElement('optgroup'); fragrantGroup.label = 'For Fun: Fragrant Compounds';
+  var stinkyGroup = document.createElement('optgroup'); stinkyGroup.label = 'For Fun: Stinky Compounds';
+  COMPOUNDS.forEach(function(c, i){
+    var o = document.createElement('option'); o.value = i; o.textContent = c.name;
+    if(c.group === 'fragrant'){ fragrantGroup.appendChild(o); }
+    else if(c.group === 'stinky'){ stinkyGroup.appendChild(o); }
+    else { mainGroup.appendChild(o); }
+  });
+  sel.appendChild(mainGroup); sel.appendChild(fragrantGroup); sel.appendChild(stinkyGroup);
+}
+
+/* ---------- tab switching ---------- */
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* =========================================================
+   TAB 1: DIFFUSION RACE  (real particle-vs-N2 collision model)
+   ========================================================= */
+(function(){
+  var canvas = document.getElementById('canvas1');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var MARGIN = 50;
+  var TRACK_LEN = W - 2*MARGIN;
+  var LANE_A_Y = 75, LANE_B_Y = 190, LANE_H = 70;
+  var FINISH_FRAC = 0.92;
+  var FINISH_X = FINISH_FRAC * TRACK_LEN;
+
+  var N2_COUNT = 80;
+  var N2_MASS = 28.02, N2_RADIUS = 3;
+  var DIFFUSER_COUNT = 44;
+  var ENERGY_SCALE = 20000;
+  var FIRST_N_TO_FINISH = 5;
+  var MAX_SIM_TIME = 180; // simulated-seconds safety cap
+
+  var compoundASel = document.getElementById('compoundA');
+  var compoundBSel = document.getElementById('compoundB');
+
+  populateCompoundSelect(compoundASel);
+  populateCompoundSelect(compoundBSel);
+  compoundASel.value = 1; // Ammonia
+  compoundBSel.value = 8; // Chlorine
+
+  var tempStatement = document.getElementById('tempStatement');
+  var currentTempC = 100;
+
+  function updateReadout(sel, readoutEl){
+    var c = COMPOUNDS[parseInt(sel.value,10)];
+    readoutEl.textContent = 'Molar Mass: ' + c.mass.toFixed(2) + ' g/mol  \u00B7  Size: ' + c.size.charAt(0).toUpperCase()+c.size.slice(1) + '  \u00B7  MP: ' + c.mp + '\u00B0C  \u00B7  BP: ' + c.bp + '\u00B0C';
+  }
+
+  // Fixed at 100°C for every run: both substances are assumed to have evaporated
+  // and be entirely in the gaseous state, so no per-compound temperature calculation is needed.
+  function updateTemperature(){
+    var cA = COMPOUNDS[parseInt(compoundASel.value,10)];
+    var cB = COMPOUNDS[parseInt(compoundBSel.value,10)];
+    tempStatement.textContent = 'This simulation runs at a fixed temperature of 100\u00B0C \u2014 both ' + cA.name + ' and ' + cB.name + ' are assumed to have evaporated and be entirely in the gaseous state.';
+    n2A = makeN2(currentTempC);
+    n2B = makeN2(currentTempC);
+  }
+
+  updateReadout(compoundASel, document.getElementById('readoutA'));
+  updateReadout(compoundBSel, document.getElementById('readoutB'));
+  compoundASel.addEventListener('change', function(){ updateReadout(compoundASel, document.getElementById('readoutA')); updateTemperature(); });
+  compoundBSel.addEventListener('change', function(){ updateReadout(compoundBSel, document.getElementById('readoutB')); updateTemperature(); });
+
+  function currentMoleculeSpec(letter){
+    var sel = document.getElementById('compound'+letter);
+    var c = COMPOUNDS[parseInt(sel.value,10)];
+    return { name: c.name.replace(/\s*\(.*\)/,''), mass: c.mass, size: c.size };
+  }
+
+  var n2A = makeN2(100), n2B = makeN2(100);
+  var race = null;
+  var rafId = null;
+  updateTemperature();
+
+  function speedVariation(){ return 0.5 + Math.random(); } // mean 1.0, gives a Maxwell-Boltzmann-like spread instead of one fixed speed
+
+  // The tube's total kinetic energy budget is split three ways - one third each for
+  // nitrogen, Molecule A and Molecule B - as if they were three "equal partners" in the
+  // system's total energy, regardless of how many particles represent each one.
+  // Each species' one-third share is then divided among its OWN particle count, so a
+  // species with more particles on screen (nitrogen has more than the racers) gets a
+  // smaller share per particle, and moves slower on average as a result.
+  function speciesPotEnergy(tempC){ return 0.5 * ENERGY_SCALE * ENERGY_SCALE * tempFactor(tempC) * tempFactor(tempC); }
+  function speedForSpecies(mass, particleCount, tempC){
+    var keEach = speciesPotEnergy(tempC) / particleCount;
+    return Math.sqrt(2 * keEach / mass);
+  }
+
+  function makeN2(tempC){
+    var arr = [];
+    var bs = speedForSpecies(N2_MASS, N2_COUNT, tempC);
+    for(var i=0;i<N2_COUNT;i++){
+      var ang = Math.random()*Math.PI*2;
+      var speed = bs * speedVariation();
+      arr.push({ x: Math.random()*TRACK_LEN, y: Math.random()*LANE_H, vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed, mass: N2_MASS, r: N2_RADIUS });
+    }
+    return arr;
+  }
+  function stepN2(n2, dt){
+    n2.forEach(function(p){
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.x<0){ p.x=0; p.vx*=-1; } if(p.x>TRACK_LEN){ p.x=TRACK_LEN; p.vx*=-1; }
+      if(p.y<0){ p.y=0; p.vy*=-1; } if(p.y>LANE_H){ p.y=LANE_H; p.vy*=-1; }
+    });
+  }
+
+  function makeDiffusers(mass, size, tempC){
+    var r = particleRadius(size);
+    var bs = speedForSpecies(mass, DIFFUSER_COUNT, tempC);
+    var arr = [];
+    for(var i=0;i<DIFFUSER_COUNT;i++){
+      var ang = Math.random()*Math.PI*2; // fully random direction - no left-to-right bias
+      var speed = bs * speedVariation();
+      arr.push({ x: 2+Math.random()*10, y: Math.random()*LANE_H, vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed, mass: mass, r: r, reached: false });
+    }
+    return arr;
+  }
+
+  // Real 2-body elastic collision: conserves both momentum and kinetic energy,
+  // and actually transfers energy between the two particles (unlike a random-redirect model).
+  function elasticCollide(p1, p2){
+    var dx = p1.x-p2.x, dy = p1.y-p2.y;
+    var dist = Math.sqrt(dx*dx+dy*dy) || 0.001;
+    var nx = dx/dist, ny = dy/dist;
+    var overlap = (p1.r+p2.r) - dist;
+    if(overlap > 0){ p1.x += nx*overlap/2; p1.y += ny*overlap/2; p2.x -= nx*overlap/2; p2.y -= ny*overlap/2; }
+    var v1n = p1.vx*nx + p1.vy*ny, v2n = p2.vx*nx + p2.vy*ny;
+    if(v1n - v2n >= 0) return; // already moving apart
+    var m1 = p1.mass, m2 = p2.mass;
+    var v1nPrime = ((m1-m2)*v1n + 2*m2*v2n)/(m1+m2);
+    var v2nPrime = ((m2-m1)*v2n + 2*m1*v1n)/(m1+m2);
+    p1.vx += (v1nPrime-v1n)*nx; p1.vy += (v1nPrime-v1n)*ny;
+    p2.vx += (v2nPrime-v2n)*nx; p2.vy += (v2nPrime-v2n)*ny;
+  }
+
+  function stepDiffusers(diffusers, n2, dt){
+    diffusers.forEach(function(p){
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.x < p.r){ p.x = p.r; p.vx *= -1; }
+      if(p.x > TRACK_LEN - p.r){ p.x = TRACK_LEN - p.r; p.vx *= -1; }
+      if(p.y < p.r){ p.y = p.r; p.vy *= -1; }
+      if(p.y > LANE_H - p.r){ p.y = LANE_H - p.r; p.vy *= -1; }
+      for(var i=0;i<n2.length;i++){
+        var b = n2[i];
+        var dx = p.x-b.x, dy = p.y-b.y;
+        var dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < p.r + b.r){
+          elasticCollide(p, b); // real energy/momentum transfer with the nitrogen molecule it hit
+          break;
+        }
+      }
+      if(p.x >= FINISH_X) p.reached = true;
+    });
+  }
+
+  function drawTrackBase(){
+    ctx.clearRect(0,0,W,H);
+    [[LANE_A_Y,'#dfe9ec'], [LANE_B_Y,'#dfe9ec']].forEach(function(pair){
+      var y = pair[0];
+      ctx.fillStyle = pair[1];
+      roundRect(ctx, MARGIN, y - LANE_H/2, TRACK_LEN, LANE_H, 10); ctx.fill();
+      ctx.strokeStyle = '#16324A'; ctx.lineWidth = 2;
+      roundRect(ctx, MARGIN, y - LANE_H/2, TRACK_LEN, LANE_H, 10); ctx.stroke();
+    });
+    ctx.setLineDash([6,5]); ctx.strokeStyle = '#889aa6'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(MARGIN+FINISH_X,25); ctx.lineTo(MARGIN+FINISH_X,H-15); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#5c6e78'; ctx.font = '12px Calibri, Arial, sans-serif';
+    ctx.fillText('FINISH', MARGIN+FINISH_X-20, 18);
+  }
+
+  function drawN2(n2, laneY){
+    ctx.fillStyle = '#3E7CB1';
+    n2.forEach(function(p){
+      ctx.beginPath();
+      ctx.globalAlpha = 0.75;
+      ctx.arc(MARGIN + p.x, laneY - LANE_H/2 + p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawDiffusers(diffusers, laneY, color){
+    ctx.fillStyle = color;
+    diffusers.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(MARGIN + p.x, laneY - LANE_H/2 + p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function labelLane(name, mass, size, laneY){
+    ctx.font = 'bold 13px Calibri, Arial, sans-serif';
+    ctx.fillStyle = '#16324A';
+    ctx.fillText(name + ' (' + mass + ' g/mol, ' + size + ')', MARGIN, laneY - LANE_H/2 - 8);
+  }
+
+  function drawFinishTimes(){
+    ctx.font = 'bold 14px Calibri, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2E8F8A';
+    ctx.fillText(race.laneA.name + ': ' + (race.laneA.timedOut ? 'did not reach 5' : race.laneA.finishTime.toFixed(2) + ' s'), MARGIN + FINISH_X, LANE_A_Y + LANE_H/2 + 20);
+    ctx.fillStyle = '#D9A441';
+    ctx.fillText(race.laneB.name + ': ' + (race.laneB.timedOut ? 'did not reach 5' : race.laneB.finishTime.toFixed(2) + ' s'), MARGIN + FINISH_X, LANE_B_Y + LANE_H/2 + 20);
+    ctx.textAlign = 'left';
+  }
+
+  function animate(now){
+    var dt = 1/60;
+    var n2AFrozen = !!(race && race.laneA.done);
+    var n2BFrozen = !!(race && race.laneB.done);
+    if(!n2AFrozen){ stepN2(n2A, dt); }
+    if(!n2BFrozen){ stepN2(n2B, dt); }
+    drawTrackBase();
+
+    if(race){
+      if(!race.lastFrame) race.lastFrame = now;
+      var realDt = (now - race.lastFrame)/1000;
+      race.lastFrame = now;
+
+      if(!race.finished){
+        race.accum += realDt;
+        if(!race.laneA.done) stepDiffusers(race.laneA.particles, n2A, realDt);
+        if(!race.laneB.done) stepDiffusers(race.laneB.particles, n2B, realDt);
+      }
+
+      drawN2(n2A, LANE_A_Y); drawN2(n2B, LANE_B_Y);
+      drawDiffusers(race.laneA.particles, LANE_A_Y, '#2E8F8A');
+      drawDiffusers(race.laneB.particles, LANE_B_Y, '#D9A441');
+
+      var crossedA = race.laneA.particles.filter(function(p){ return p.reached; }).length;
+      var crossedB = race.laneB.particles.filter(function(p){ return p.reached; }).length;
+
+      labelLane(race.laneA.name, race.laneA.mass, race.laneA.size, LANE_A_Y);
+      labelLane(race.laneB.name, race.laneB.mass, race.laneB.size, LANE_B_Y);
+
+      if(!race.finished){
+        if(!race.laneA.done && crossedA >= FIRST_N_TO_FINISH){
+          race.laneA.done = true;
+          race.laneA.finishTime = race.accum;
+          addStatus('\uD83C\uDFC1 ' + race.laneA.name + ': 5 particles across at ' + race.accum.toFixed(2) + ' s');
+        }
+        if(!race.laneB.done && crossedB >= FIRST_N_TO_FINISH){
+          race.laneB.done = true;
+          race.laneB.finishTime = race.accum;
+          addStatus('\uD83C\uDFC1 ' + race.laneB.name + ': 5 particles across at ' + race.accum.toFixed(2) + ' s');
+        }
+        if(race.accum >= MAX_SIM_TIME){
+          if(!race.laneA.done){ race.laneA.done = true; race.laneA.timedOut = true; }
+          if(!race.laneB.done){ race.laneB.done = true; race.laneB.timedOut = true; }
+        }
+        if(race.laneA.done && race.laneB.done){
+          race.finished = true;
+        }
+      }
+
+      if(race.finished){
+        drawFinishTimes();
+        if(!race.resultsShown){
+          race.resultsShown = true;
+          showResults();
+        }
+      }
+    } else {
+      drawN2(n2A, LANE_A_Y); drawN2(n2B, LANE_B_Y);
+      ctx.fillStyle = '#5c6e78'; ctx.font = '13px Calibri, Arial, sans-serif';
+      ctx.fillText('Choose Molecule A and B, then press Start Race.', MARGIN, LANE_A_Y - LANE_H/2 - 8);
+    }
+    rafId = requestAnimationFrame(animate);
+  }
+
+  var statusEl = document.getElementById('status1');
+  function addStatus(msg){
+    var line = document.createElement('div');
+    line.textContent = msg;
+    statusEl.appendChild(line);
+    statusEl.style.display = 'block';
+  }
+  function clearStatus(){
+    statusEl.innerHTML = '';
+    statusEl.style.display = 'none';
+  }
+
+  function showResults(){
+    var a = race.laneA, b = race.laneB;
+    var aTime = a.timedOut ? Infinity : a.finishTime;
+    var bTime = b.timedOut ? Infinity : b.finishTime;
+    var faster = aTime <= bTime ? a : b;
+    function row(lane, badgeClass){
+      var isFaster = lane === faster && !lane.timedOut;
+      var timeText = lane.timedOut ? 'Did not reach ' + FIRST_N_TO_FINISH + ' (timed out)' : lane.finishTime.toFixed(2) + ' s';
+      return '<tr class="'+(isFaster?'winner-row':'')+'"><td>'+lane.name+(isFaster?' <span class="badge '+badgeClass+'">\uD83C\uDFC6 Faster</span>':'')+'</td><td>'+lane.mass+'</td><td>'+lane.size+'</td><td>'+timeText+'</td></tr>';
+    }
+    var html = '<h3>Race Results</h3>'+
+      '<table><tr><th>Molecule</th><th>Mass (g/mol)</th><th>Size</th><th>Time to 5 Across</th></tr>'+
+      row(a, 'teal') + row(b, 'gold') +
+      '</table>'+
+      "<p class=\"note\">This is a pseudo-random representation: because motion is genuinely randomised, re-running the same race can give different times, but the lighter, smaller molecule should reach 5 particles faster more often than not over several runs.</p>";
+
+    document.getElementById('results1').innerHTML = html;
+    document.getElementById('results1').style.display = 'block';
+  }
+
+  document.getElementById('startBtn1').addEventListener('click', function(){
+    var specA = currentMoleculeSpec('A');
+    var specB = currentMoleculeSpec('B');
+    var tempC = currentTempC;
+
+    n2A = makeN2(tempC);
+    n2B = makeN2(tempC);
+
+    race = {
+      laneA: { name: specA.name, mass: specA.mass, size: specA.size, particles: makeDiffusers(specA.mass, specA.size, tempC), done: false, finishTime: null },
+      laneB: { name: specB.name, mass: specB.mass, size: specB.size, particles: makeDiffusers(specB.mass, specB.size, tempC), done: false, finishTime: null },
+      accum: 0, lastFrame: 0,
+      finished: false, resultsShown: false
+    };
+    document.getElementById('results1').style.display = 'none';
+    clearStatus();
+  });
+
+  document.getElementById('resetBtn1').addEventListener('click', function(){
+    race = null;
+    document.getElementById('results1').style.display = 'none';
+    clearStatus();
+  });
+
+  rafId = requestAnimationFrame(animate);
+})();
+
+/* =========================================================
+   TAB 2: DIFFUSION EQUILIBRIUM
+   Same physics as Tab 1 (equal-thirds energy split, elastic N2 collisions),
+   but runs until each gas's distribution settles near the middle of the tube.
+   ========================================================= */
+(function(){
+  var canvas = document.getElementById('canvas2');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var MARGIN = 50;
+  var TRACK_LEN = W - 2*MARGIN;
+  var LANE_H = 70;
+
+  // Layout: each lane gets its own label + distribution graph + tube + ruler, well separated.
+  var LABEL_H = 18, GRAPH_H = 75, GRAPH_TUBE_GAP = 12, RULER_H = 28, BLOCK_GAP = 40, TOP_MARGIN = 15;
+  var BLOCK_H = LABEL_H + GRAPH_H + GRAPH_TUBE_GAP + LANE_H + RULER_H;
+
+  var blockA_top = TOP_MARGIN;
+  var graphA_top = blockA_top + LABEL_H;
+  var graphA_bottom = graphA_top + GRAPH_H;
+  var LANE_A_Y = graphA_bottom + GRAPH_TUBE_GAP + LANE_H/2;
+
+  var blockB_top = blockA_top + BLOCK_H + BLOCK_GAP;
+  var graphB_top = blockB_top + LABEL_H;
+  var graphB_bottom = graphB_top + GRAPH_H;
+  var LANE_B_Y = graphB_bottom + GRAPH_TUBE_GAP + LANE_H/2;
+
+  var N2_COUNT = 80;
+  var N2_MASS = 28.02, N2_RADIUS = 3;
+  var DIFFUSER_COUNT = 100;
+  var ENERGY_SCALE = 20000;
+  var NUM_BINS = 16;
+  var STABLE_BAND = [0.4, 0.6];
+  var STABLE_DURATION = 10;
+  var MAX_SIM_TIME = 400; // this tab is meant to run much longer than Tab 1
+
+  var compoundASel = document.getElementById('compoundA2');
+  var compoundBSel = document.getElementById('compoundB2');
+  populateCompoundSelect(compoundASel);
+  populateCompoundSelect(compoundBSel);
+  compoundASel.value = 1; // Ammonia
+  compoundBSel.value = 8; // Chlorine
+
+  var tempStatement = document.getElementById('tempStatement2');
+  var currentTempC = 25;
+
+  function updateReadout(sel, readoutEl){
+    var c = COMPOUNDS[parseInt(sel.value,10)];
+    readoutEl.textContent = 'Molar Mass: ' + c.mass.toFixed(2) + ' g/mol  \u00B7  Size: ' + c.size.charAt(0).toUpperCase()+c.size.slice(1) + '  \u00B7  MP: ' + c.mp + '\u00B0C  \u00B7  BP: ' + c.bp + '\u00B0C';
+  }
+  function updateTemperature(){
+    var cA = COMPOUNDS[parseInt(compoundASel.value,10)];
+    var cB = COMPOUNDS[parseInt(compoundBSel.value,10)];
+    currentTempC = Math.max(cA.bp, cB.bp);
+    tempStatement.textContent = 'The lowest temperature at which both ' + cA.name + ' and ' + cB.name + ' are gases is ' + currentTempC.toFixed(1) + '\u00B0C.';
+    n2A = makeN2(currentTempC);
+    n2B = makeN2(currentTempC);
+  }
+  updateReadout(compoundASel, document.getElementById('readoutA2'));
+  updateReadout(compoundBSel, document.getElementById('readoutB2'));
+  compoundASel.addEventListener('change', function(){ updateReadout(compoundASel, document.getElementById('readoutA2')); updateTemperature(); });
+  compoundBSel.addEventListener('change', function(){ updateReadout(compoundBSel, document.getElementById('readoutB2')); updateTemperature(); });
+
+  function currentMoleculeSpec(letter){
+    var sel = document.getElementById('compound'+letter+'2');
+    var c = COMPOUNDS[parseInt(sel.value,10)];
+    return { name: c.name.replace(/\s*\(.*\)/,''), mass: c.mass, size: c.size };
+  }
+
+  var n2A = makeN2(25), n2B = makeN2(25);
+  var race = null;
+  var rafId = null;
+  updateTemperature();
+
+  function speedVariation(){ return 0.5 + Math.random(); }
+  function speciesPotEnergy(tempC){ return 0.5 * ENERGY_SCALE * ENERGY_SCALE * tempFactor(tempC) * tempFactor(tempC); }
+  function speedForSpecies(mass, particleCount, tempC){
+    var keEach = speciesPotEnergy(tempC) / particleCount;
+    return Math.sqrt(2 * keEach / mass);
+  }
+
+  function makeN2(tempC){
+    var arr = [];
+    var bs = speedForSpecies(N2_MASS, N2_COUNT, tempC);
+    for(var i=0;i<N2_COUNT;i++){
+      var ang = Math.random()*Math.PI*2;
+      var speed = bs * speedVariation();
+      arr.push({ x: Math.random()*TRACK_LEN, y: Math.random()*LANE_H, vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed, mass: N2_MASS, r: N2_RADIUS });
+    }
+    return arr;
+  }
+  function stepN2(n2, dt){
+    n2.forEach(function(p){
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.x<0){ p.x=0; p.vx*=-1; } if(p.x>TRACK_LEN){ p.x=TRACK_LEN; p.vx*=-1; }
+      if(p.y<0){ p.y=0; p.vy*=-1; } if(p.y>LANE_H){ p.y=LANE_H; p.vy*=-1; }
+    });
+  }
+
+  function makeDiffusers(mass, size, tempC){
+    var r = particleRadius(size);
+    var bs = speedForSpecies(mass, DIFFUSER_COUNT, tempC);
+    var arr = [];
+    for(var i=0;i<DIFFUSER_COUNT;i++){
+      var ang = Math.random()*Math.PI*2;
+      var speed = bs * speedVariation();
+      arr.push({ x: 2+Math.random()*10, y: Math.random()*LANE_H, vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed, mass: mass, r: r });
+    }
+    return arr;
+  }
+
+  function elasticCollide(p1, p2){
+    var dx = p1.x-p2.x, dy = p1.y-p2.y;
+    var dist = Math.sqrt(dx*dx+dy*dy) || 0.001;
+    var nx = dx/dist, ny = dy/dist;
+    var overlap = (p1.r+p2.r) - dist;
+    if(overlap > 0){ p1.x += nx*overlap/2; p1.y += ny*overlap/2; p2.x -= nx*overlap/2; p2.y -= ny*overlap/2; }
+    var v1n = p1.vx*nx + p1.vy*ny, v2n = p2.vx*nx + p2.vy*ny;
+    if(v1n - v2n >= 0) return;
+    var m1 = p1.mass, m2 = p2.mass;
+    var v1nPrime = ((m1-m2)*v1n + 2*m2*v2n)/(m1+m2);
+    var v2nPrime = ((m2-m1)*v2n + 2*m1*v1n)/(m1+m2);
+    p1.vx += (v1nPrime-v1n)*nx; p1.vy += (v1nPrime-v1n)*ny;
+    p2.vx += (v2nPrime-v2n)*nx; p2.vy += (v2nPrime-v2n)*ny;
+  }
+
+  function stepDiffusers(diffusers, n2, dt){
+    diffusers.forEach(function(p){
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.x < p.r){ p.x = p.r; p.vx *= -1; }
+      if(p.x > TRACK_LEN - p.r){ p.x = TRACK_LEN - p.r; p.vx *= -1; }
+      if(p.y < p.r){ p.y = p.r; p.vy *= -1; }
+      if(p.y > LANE_H - p.r){ p.y = LANE_H - p.r; p.vy *= -1; }
+      for(var i=0;i<n2.length;i++){
+        var b = n2[i];
+        var dx = p.x-b.x, dy = p.y-b.y;
+        var dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < p.r + b.r){ elasticCollide(p, b); break; }
+      }
+    });
+  }
+
+  // Histogram with light smoothing (3-point moving average) so the curve reads as a
+  // smooth distribution rather than jagged bars - an approximate fit, not a true
+  // statistical regression.
+  function computeSmoothedHistogram(particles){
+    var counts = new Array(NUM_BINS).fill(0);
+    var binWidth = TRACK_LEN / NUM_BINS;
+    particles.forEach(function(p){
+      var bin = Math.min(NUM_BINS-1, Math.max(0, Math.floor(p.x/binWidth)));
+      counts[bin]++;
+    });
+    var smoothed = counts.map(function(c, i){
+      var prev = i>0 ? counts[i-1] : c;
+      var next = i<NUM_BINS-1 ? counts[i+1] : c;
+      return (prev + 2*c + next) / 4;
+    });
+    var peakBin = 0;
+    for(var i=1;i<NUM_BINS;i++){ if(smoothed[i] > smoothed[peakBin]) peakBin = i; }
+    return { counts: smoothed, binWidth: binWidth, peakX: (peakBin+0.5)*binWidth };
+  }
+
+  function meanX(particles){
+    return particles.reduce(function(a,p){ return a+p.x; }, 0) / particles.length;
+  }
+
+  function drawTrackBase(){
+    ctx.clearRect(0,0,W,H);
+    [[LANE_A_Y,'#dfe9ec'], [LANE_B_Y,'#dfe9ec']].forEach(function(pair){
+      var y = pair[0];
+      ctx.fillStyle = pair[1];
+      roundRect(ctx, MARGIN, y - LANE_H/2, TRACK_LEN, LANE_H, 10); ctx.fill();
+      ctx.strokeStyle = '#16324A'; ctx.lineWidth = 2;
+      roundRect(ctx, MARGIN, y - LANE_H/2, TRACK_LEN, LANE_H, 10); ctx.stroke();
+    });
+    // midline guide (30%-70% band) on both tubes
+    [LANE_A_Y, LANE_B_Y].forEach(function(y){
+      ctx.setLineDash([3,4]); ctx.strokeStyle = '#c7d2d8'; ctx.lineWidth = 1;
+      [0.4,0.5,0.6].forEach(function(f){
+        var x = MARGIN + f*TRACK_LEN;
+        ctx.beginPath(); ctx.moveTo(x, y-LANE_H/2); ctx.lineTo(x, y+LANE_H/2); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    });
+  }
+
+  function drawN2(n2, laneY){
+    ctx.fillStyle = '#3E7CB1';
+    n2.forEach(function(p){
+      ctx.beginPath();
+      ctx.globalAlpha = 0.75;
+      ctx.arc(MARGIN + p.x, laneY - LANE_H/2 + p.y, N2_RADIUS, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawDiffusers(diffusers, laneY, color){
+    ctx.fillStyle = color;
+    diffusers.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(MARGIN + p.x, laneY - LANE_H/2 + p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function drawGraph(graphTop, hist, meanXpos, color, label, settled){
+    var maxCount = Math.max.apply(null, hist.counts.concat([0.5]));
+    ctx.save();
+    ctx.strokeStyle = '#c7d2d8'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(MARGIN, graphTop+GRAPH_H); ctx.lineTo(MARGIN+TRACK_LEN, graphTop+GRAPH_H); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(MARGIN, graphTop+GRAPH_H);
+    for(var i=0;i<NUM_BINS;i++){
+      var x = MARGIN + (i+0.5)*hist.binWidth;
+      var y = graphTop + GRAPH_H - (hist.counts[i]/maxCount)*GRAPH_H;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(MARGIN+TRACK_LEN, graphTop+GRAPH_H);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.28;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(var j=0;j<NUM_BINS;j++){
+      var xj = MARGIN + (j+0.5)*hist.binWidth;
+      var yj = graphTop + GRAPH_H - (hist.counts[j]/maxCount)*GRAPH_H;
+      if(j===0) ctx.moveTo(xj,yj); else ctx.lineTo(xj,yj);
+    }
+    ctx.stroke();
+
+    // mean position marker
+    var meanScreenX = MARGIN + meanXpos;
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle = settled ? '#2ecc71' : '#c0392b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(meanScreenX, graphTop+18); ctx.lineTo(meanScreenX, graphTop+GRAPH_H); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#16324A'; ctx.font = 'bold 12px Calibri, Arial, sans-serif';
+    ctx.fillText(label, MARGIN, graphTop-4);
+    ctx.fillStyle = settled ? '#2ecc71' : '#c0392b'; ctx.font = 'bold 11px Calibri, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('mean: ' + ((meanXpos/TRACK_LEN)*100).toFixed(0) + '%', Math.min(Math.max(meanScreenX, MARGIN+35), MARGIN+TRACK_LEN-35), graphTop+13);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  function animate(now){
+    var dt = 1/60;
+    var n2AFrozen = !!(race && race.laneA.settled);
+    var n2BFrozen = !!(race && race.laneB.settled);
+    if(!n2AFrozen){ stepN2(n2A, dt); }
+    if(!n2BFrozen){ stepN2(n2B, dt); }
+    drawTrackBase();
+
+    if(race){
+      if(!race.lastFrame) race.lastFrame = now;
+      var realDt = (now - race.lastFrame)/1000;
+      race.lastFrame = now;
+
+      if(!race.finished){
+        race.accum += realDt;
+
+        [race.laneA, race.laneB].forEach(function(lane){
+          if(lane.settled) return; // this tube has already stopped - its particles and nitrogen stay frozen
+          stepDiffusers(lane.particles, lane===race.laneA ? n2A : n2B, realDt);
+          var mx = meanX(lane.particles);
+          var frac = mx / TRACK_LEN;
+          if(frac >= STABLE_BAND[0] && frac <= STABLE_BAND[1]){ lane.stableTimer += realDt; }
+          else { lane.stableTimer = 0; }
+          if(lane.stableTimer >= STABLE_DURATION){
+            lane.settled = true;
+            lane.settleTime = race.accum;
+            addStatus(lane.name + ' reached equilibrium and stopped at ' + race.accum.toFixed(1) + ' s.');
+          }
+        });
+
+        if(race.accum >= MAX_SIM_TIME){
+          if(!race.laneA.settled){ race.laneA.settled = true; race.laneA.timedOut = true; }
+          if(!race.laneB.settled){ race.laneB.settled = true; race.laneB.timedOut = true; }
+        }
+
+        if(race.laneA.settled && race.laneB.settled){
+          race.finished = true;
+        }
+      }
+
+      drawN2(n2A, LANE_A_Y); drawN2(n2B, LANE_B_Y);
+      drawDiffusers(race.laneA.particles, LANE_A_Y, '#2E8F8A');
+      drawDiffusers(race.laneB.particles, LANE_B_Y, '#D9A441');
+
+      var histA = computeSmoothedHistogram(race.laneA.particles);
+      var histB = computeSmoothedHistogram(race.laneB.particles);
+      var meanA = meanX(race.laneA.particles);
+      var meanB = meanX(race.laneB.particles);
+      drawGraph(graphA_top, histA, meanA, '#2E8F8A', race.laneA.name + ' (' + race.laneA.mass + ' g/mol, ' + race.laneA.size + ')', race.laneA.settled);
+      drawGraph(graphB_top, histB, meanB, '#D9A441', race.laneB.name + ' (' + race.laneB.mass + ' g/mol, ' + race.laneB.size + ')', race.laneB.settled);
+
+      if(race.finished && !race.resultsShown){
+        race.resultsShown = true;
+        showResults();
+      }
+    } else {
+      drawN2(n2A, LANE_A_Y); drawN2(n2B, LANE_B_Y);
+      ctx.fillStyle = '#5c6e78'; ctx.font = '13px Calibri, Arial, sans-serif';
+      ctx.fillText('Choose Molecule A and B, then press Start.', MARGIN, graphA_top-4);
+    }
+    rafId = requestAnimationFrame(animate);
+  }
+
+  var statusEl = document.getElementById('status2');
+  function addStatus(msg){
+    var line = document.createElement('div');
+    line.textContent = msg;
+    statusEl.appendChild(line);
+    statusEl.style.display = 'block';
+  }
+  function clearStatus(){
+    statusEl.innerHTML = '';
+    statusEl.style.display = 'none';
+  }
+
+  function showResults(){
+    var a = race.laneA, b = race.laneB;
+    function row(lane){
+      return '<tr><td>'+lane.name+'</td><td>'+lane.mass+'</td><td>'+lane.size+'</td>'+
+        '<td>'+(lane.timedOut ? 'Did not settle (timed out)' : lane.settleTime.toFixed(1)+' s')+'</td></tr>';
+    }
+    var html = '<h3>Result</h3>'+
+      '<table><tr><th>Molecule</th><th>Mass (g/mol)</th><th>Size</th><th>Time to Settle</th></tr>'+
+      row(a) + row(b) + '</table>'+
+      '<p class="note">"Settled" means the mean position of that gas\'s particles stayed within 10% of the tube\'s midpoint (40%\u201360%) continuously for 10 seconds \u2014 at which point that tube\'s particles and nitrogen stopped moving. This is a pseudo-random representation: re-running with the same molecules can give different settling times.</p>';
+    document.getElementById('results2').innerHTML = html;
+    document.getElementById('results2').style.display = 'block';
+  }
+
+  document.getElementById('startBtn2').addEventListener('click', function(){
+    var specA = currentMoleculeSpec('A');
+    var specB = currentMoleculeSpec('B');
+    var tempC = currentTempC;
+
+    n2A = makeN2(tempC);
+    n2B = makeN2(tempC);
+
+    race = {
+      laneA: { name: specA.name, mass: specA.mass, size: specA.size, particles: makeDiffusers(specA.mass, specA.size, tempC), stableTimer: 0, settled: false },
+      laneB: { name: specB.name, mass: specB.mass, size: specB.size, particles: makeDiffusers(specB.mass, specB.size, tempC), stableTimer: 0, settled: false },
+      accum: 0, lastFrame: 0,
+      finished: false, resultsShown: false
+    };
+    document.getElementById('results2').style.display = 'none';
+    clearStatus();
+  });
+
+  document.getElementById('resetBtn2').addEventListener('click', function(){
+    race = null;
+    document.getElementById('results2').style.display = 'none';
+    clearStatus();
+  });
+
+  rafId = requestAnimationFrame(animate);
+})();
+
+/* =========================================================
+   TAB 3: AMMONIA + HYDROGEN CHLORIDE (discrete particle collisions)
+   ========================================================= */
+(function(){
+  var canvas = document.getElementById('canvas3');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var MARGIN = 60;
+  var TRACK_LEN = W - 2*MARGIN;
+  var GRAPH_TOP = 15, GRAPH_H = 95;
+  var TUBE_Y = 225, TUBE_H = 70;
+  var TUBE_LENGTH_CM = 100;
+  var RELEASE_FRAC = 0.03;
+  var RELEASE_ZONE = RELEASE_FRAC * TRACK_LEN;
+
+  var M_NH3 = 17.03, M_HCl = 36.46;
+  var V0 = 90;
+  var R_NH3 = 7, R_HCl = 8;
+  var JITTER = 20 * Math.PI/180;
+  var MAX_SIM_TIME = 90;
+  var COMPLETE_FRACTION = 0.87;
+  var FIXED_TEMP_C = 60; // fixed high temperature - gives the clearest, fastest demonstration
+  var PLAYBACK_MULT = 4; // internal pacing, not exposed as a control
+  var NUM_BINS = 26;
+
+  var concSel = document.getElementById('concSel3');
+  var exp = null;
+  var rafId = null;
+
+  function speedFor(mass, tempC){ return V0 * tempFactor(tempC) / Math.sqrt(mass); }
+  function speedVariation(){ return 0.5 + Math.random(); } // mean 1.0 - gives each molecule its own speed instead of one uniform speed
+
+  function jitterVelocity(p){
+    var curAng = Math.atan2(p.vy, p.vx);
+    var newAng = curAng + (Math.random()*2-1)*JITTER;
+    p.vx = Math.cos(newAng)*p.speed; p.vy = Math.sin(newAng)*p.speed;
+  }
+
+  // Particles start packed into just the first/last 3% of the tube and may overlap there.
+  // Only once a particle has drifted past that 3% mark does it "escape" and become eligible
+  // to react on contact with the opposite gas.
+  function makeGroup(n, mass, tempC, side, r){
+    var bs = speedFor(mass, tempC);
+    var arr = [];
+    for(var i=0;i<n;i++){
+      var ang = Math.random()*Math.PI*2; // fully random direction - no forced sideways/inward bias
+      var speed = bs * speedVariation();
+      var x = side==='left' ? Math.random()*RELEASE_ZONE : (TRACK_LEN - Math.random()*RELEASE_ZONE);
+      arr.push({ x:x, y:Math.random()*TUBE_H, vx:Math.cos(ang)*speed, vy:Math.sin(ang)*speed, r:r, speed:speed, active:true, side:side, escaped:false });
+    }
+    return arr;
+  }
+
+  function stepGroup(g, dt){
+    g.forEach(function(p){
+      if(!p.active) return;
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if(p.x < p.r){ p.x=p.r; p.vx*=-1; jitterVelocity(p); }
+      if(p.x > TRACK_LEN-p.r){ p.x=TRACK_LEN-p.r; p.vx*=-1; jitterVelocity(p); }
+      if(p.y < p.r){ p.y=p.r; p.vy*=-1; jitterVelocity(p); }
+      if(p.y > TUBE_H-p.r){ p.y=TUBE_H-p.r; p.vy*=-1; jitterVelocity(p); }
+      if(!p.escaped){
+        if(p.side==='left' && p.x > RELEASE_ZONE){ p.escaped = true; }
+        else if(p.side==='right' && p.x < TRACK_LEN-RELEASE_ZONE){ p.escaped = true; }
+      }
+    });
+  }
+
+  function drawBase(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#dfe9ec';
+    roundRect(ctx, MARGIN, TUBE_Y-TUBE_H/2, TRACK_LEN, TUBE_H, 10); ctx.fill();
+    ctx.strokeStyle = '#16324A'; ctx.lineWidth = 2;
+    roundRect(ctx, MARGIN, TUBE_Y-TUBE_H/2, TRACK_LEN, TUBE_H, 10); ctx.stroke();
+
+    ctx.font = 'bold 13px Calibri, Arial, sans-serif'; ctx.fillStyle = '#16324A';
+    ctx.textAlign = 'left'; ctx.fillText('NH₃', MARGIN, TUBE_Y-TUBE_H/2-10);
+    ctx.textAlign = 'right'; ctx.fillText('HCl', MARGIN+TRACK_LEN, TUBE_Y-TUBE_H/2-10);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = '#889aa6'; ctx.fillStyle = '#5c6e78'; ctx.font = '10px Calibri, Arial, sans-serif';
+    for(var cm=0; cm<=TUBE_LENGTH_CM; cm+=10){
+      var x = MARGIN + (cm/TUBE_LENGTH_CM)*TRACK_LEN;
+      ctx.beginPath(); ctx.moveTo(x, TUBE_Y+TUBE_H/2+4); ctx.lineTo(x, TUBE_Y+TUBE_H/2+10); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillText(cm+'', x, TUBE_Y+TUBE_H/2+22);
+    }
+    ctx.textAlign = 'left';
+
+    ctx.font = 'bold 12px Calibri, Arial, sans-serif'; ctx.fillStyle = '#16324A';
+    ctx.textAlign = 'left'; ctx.fillText('Ammonia', MARGIN, TUBE_Y+TUBE_H/2+38);
+    ctx.textAlign = 'right'; ctx.fillText('Hydrogen Chloride', MARGIN+TRACK_LEN, TUBE_Y+TUBE_H/2+38);
+    ctx.textAlign = 'left';
+  }
+
+  function drawParticles(g, color){
+    ctx.fillStyle = color;
+    g.forEach(function(p){
+      if(!p.active) return;
+      ctx.beginPath();
+      ctx.arc(MARGIN+p.x, TUBE_Y-TUBE_H/2+p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function drawSpecks(specks){
+    specks.forEach(function(s){
+      ctx.save();
+      ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath(); ctx.arc(MARGIN+s.x, TUBE_Y-TUBE_H/2+s.y, 5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = '#16324A'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(MARGIN+s.x, TUBE_Y-TUBE_H/2+s.y, 5, 0, Math.PI*2); ctx.stroke();
+    });
+  }
+
+  function computeHistogram(specks){
+    var counts = new Array(NUM_BINS).fill(0);
+    var binWidth = TRACK_LEN / NUM_BINS;
+    specks.forEach(function(s){
+      var bin = Math.min(NUM_BINS-1, Math.max(0, Math.floor(s.x/binWidth)));
+      counts[bin]++;
+    });
+    var peakBin = 0;
+    for(var i=1;i<NUM_BINS;i++){ if(counts[i] > counts[peakBin]) peakBin = i; }
+    var peakX = (peakBin+0.5)*binWidth;
+    return { counts: counts, binWidth: binWidth, peakBin: peakBin, peakX: peakX };
+  }
+
+  function drawDistribution(hist){
+    var maxCount = Math.max.apply(null, hist.counts.concat([1]));
+    ctx.save();
+    ctx.strokeStyle = '#16324A'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(MARGIN, GRAPH_TOP+GRAPH_H); ctx.lineTo(MARGIN+TRACK_LEN, GRAPH_TOP+GRAPH_H); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(MARGIN, GRAPH_TOP+GRAPH_H);
+    for(var i=0;i<NUM_BINS;i++){
+      var x = MARGIN + (i+0.5)*hist.binWidth;
+      var y = GRAPH_TOP + GRAPH_H - (hist.counts[i]/maxCount)*GRAPH_H;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(MARGIN+TRACK_LEN, GRAPH_TOP+GRAPH_H);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(217,164,65,0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#D9A441'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(var j=0;j<NUM_BINS;j++){
+      var xj = MARGIN + (j+0.5)*hist.binWidth;
+      var yj = GRAPH_TOP + GRAPH_H - (hist.counts[j]/maxCount)*GRAPH_H;
+      if(j===0) ctx.moveTo(xj,yj); else ctx.lineTo(xj,yj);
+    }
+    ctx.stroke();
+
+    // peak marker - dashed line down through the graph and into the tube
+    var peakScreenX = MARGIN + hist.peakX;
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(peakScreenX, GRAPH_TOP+22); ctx.lineTo(peakScreenX, TUBE_Y+TUBE_H/2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    var peakCm = (hist.peakX/TRACK_LEN)*TUBE_LENGTH_CM;
+    ctx.fillStyle = '#c0392b'; ctx.font = 'bold 11px Calibri, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('peak: ' + peakCm.toFixed(1) + ' cm', Math.min(Math.max(peakScreenX, MARGIN+40), MARGIN+TRACK_LEN-40), GRAPH_TOP+10);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#39505c'; ctx.font = '11px Calibri, Arial, sans-serif';
+    ctx.fillText('Frequency of NH₄Cl formation along the tube', MARGIN, GRAPH_TOP+GRAPH_H+14);
+    ctx.restore();
+  }
+
+  function checkCollisions(){
+    exp.nh3.forEach(function(pa){
+      if(!pa.active || !pa.escaped) return;
+      exp.hcl.forEach(function(pb){
+        if(!pb.active || !pb.escaped) return;
+        var dx=pa.x-pb.x, dy=pa.y-pb.y;
+        if(Math.sqrt(dx*dx+dy*dy) < pa.r+pb.r){
+          pa.active=false; pb.active=false;
+          exp.specks.push({ x:(pa.x+pb.x)/2, y:(pa.y+pb.y)/2 });
+        }
+      });
+    });
+  }
+
+  function animate(now){
+    if(!exp.lastFrame) exp.lastFrame = now;
+    var realDt = (now-exp.lastFrame)/1000;
+    exp.lastFrame = now;
+    var dt = realDt * PLAYBACK_MULT;
+    exp.accum += dt;
+
+    if(!exp.done){
+      stepGroup(exp.nh3, dt); stepGroup(exp.hcl, dt);
+      checkCollisions();
+      var reactedPairs = exp.specks.length;
+      if(reactedPairs >= exp.completeThreshold || exp.accum >= MAX_SIM_TIME){
+        exp.done = true;
+      }
+    }
+
+    drawBase();
+    drawParticles(exp.nh3, '#2E8F8A');
+    drawParticles(exp.hcl, '#D9A441');
+    drawSpecks(exp.specks);
+
+    if(exp.specks.length >= exp.graphTriggerCount){
+      exp.histogram = computeHistogram(exp.specks);
+      drawDistribution(exp.histogram);
+    }
+
+    if(exp.done){
+      showResults();
+    }
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function showResults(){
+    if(exp.specks.length === 0){
+      document.getElementById('results3').innerHTML = '<h3>Result</h3><p>No collisions occurred within the simulation time &mdash; try pressing Start again.</p>';
+      document.getElementById('results3').style.display = 'block';
+      return;
+    }
+    var xs = exp.specks.map(function(s){ return s.x; });
+    var avgX = xs.reduce(function(a,b){ return a+b; },0) / xs.length;
+    var avgCm = (avgX/TRACK_LEN)*TUBE_LENGTH_CM;
+    var theoreticalX = TRACK_LEN * (1/Math.sqrt(M_NH3)) / (1/Math.sqrt(M_NH3)+1/Math.sqrt(M_HCl));
+    var theoreticalCm = (theoreticalX/TRACK_LEN)*TUBE_LENGTH_CM;
+
+    var html = '<h3>Result</h3>'+
+      '<table><tr><th></th><th>From NH₃ end (cm)</th><th>From HCl end (cm)</th></tr>'+
+      '<tr><td>Simulated average (' + exp.specks.length + ' collisions)</td><td>'+avgCm.toFixed(1)+'</td><td>'+(TUBE_LENGTH_CM-avgCm).toFixed(1)+'</td></tr>';
+    if(exp.histogram){
+      var peakCm = (exp.histogram.peakX/TRACK_LEN)*TUBE_LENGTH_CM;
+      html += '<tr><td>Peak of distribution (most common)</td><td>'+peakCm.toFixed(1)+'</td><td>'+(TUBE_LENGTH_CM-peakCm).toFixed(1)+'</td></tr>';
+    }
+    html += "<tr><td>Graham's Law prediction</td><td>"+theoreticalCm.toFixed(1)+'</td><td>'+(TUBE_LENGTH_CM-theoreticalCm).toFixed(1)+'</td></tr></table>'+
+      "<p class=\"note\">Each white speck marks one real NH₃&ndash;HCl collision. Because the molecules move pseudo-randomly, the specks form a scattered band rather than a perfect line &mdash; but on average they cluster right around the position Graham's Law predicts, closer to the HCl end.</p>";
+    document.getElementById('results3').innerHTML = html;
+    document.getElementById('results3').style.display = 'block';
+  }
+
+  function resetExp(){
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    exp = null;
+    document.getElementById('results3').style.display = 'none';
+    drawBase();
+  }
+
+  document.getElementById('startBtn3').addEventListener('click', function(){
+    if(rafId) cancelAnimationFrame(rafId);
+    var nEach = parseInt(concSel.value, 10);
+    exp = {
+      nh3: makeGroup(nEach, M_NH3, FIXED_TEMP_C, 'left', R_NH3),
+      hcl: makeGroup(nEach, M_HCl, FIXED_TEMP_C, 'right', R_HCl),
+      specks: [],
+      accum: 0, lastFrame: 0, done: false,
+      completeThreshold: Math.ceil(nEach*COMPLETE_FRACTION),
+      graphTriggerCount: 1,
+      histogram: null
+    };
+    document.getElementById('results3').style.display = 'none';
+    rafId = requestAnimationFrame(animate);
+  });
+
+  document.getElementById('resetBtn3').addEventListener('click', resetExp);
+
+  resetExp();
+})();
+</script>
+</body>
+</html>
